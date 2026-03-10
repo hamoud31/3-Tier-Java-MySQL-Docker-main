@@ -1,19 +1,15 @@
-FROM openjdk:17-alpine AS build
-
-WORKDIR /app
+# Build stage
+FROM maven:3.8.5-openjdk-17 AS build
+WORKDIR /build
 
 COPY . .
+RUN mvn clean package -DskipTests
 
-RUN apk update && apk add maven
-
-RUN mvn package
-
-FROM openjdk:17-alpine
-
+# Run stage
+FROM gcr.io/distroless/java17
 WORKDIR /app
 
-COPY --from=build /app/target/*.jar app.jar
-
+COPY --from=build /build/target/*.jar app.jar
+USER nonroot
 EXPOSE 8080
-
-CMD [ "java", "-jar", "app.jar" ]
+CMD ["app.jar"]
